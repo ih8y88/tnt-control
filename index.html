@@ -78,7 +78,9 @@
 
   <script>
     const GIST_ID = "085ae4f87a2501810f62c66439730927";
+    const GH_USER = "ih8y88";
     let LAST_BEACON = null;
+    let LAST_API_TS = 0;
     let POLL_TIMER = null;
 
     try { if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } } catch (_) {}
@@ -117,13 +119,51 @@
       document.getElementById("hdr-title").textContent = "Mở Khóa Tên Miền Cố Định";
     }
 
-    async function fetchBeaconDoc() {
-      const r = await fetch("https://api.github.com/gists/" + GIST_ID + "?_t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) throw new Error("Không đọc được trạm tín hiệu (HTTP " + r.status + ")");
-      const g = await r.json();
-      const raw = g.files && g.files["beacon.json"] && g.files["beacon.json"].content;
-      if (!raw) throw new Error("Chưa có dữ liệu beacon.json");
-      return JSON.parse(raw);
+    async function fetchBeaconDoc(silent = false) {
+      const now = Date.now();
+      const candidates = [];
+      const tasks = [];
+
+      // Tier 1: 0-second real-time GitHub API (on initial open, manual click, or once every 90s in background)
+      if (!silent || (now - LAST_API_TS) >= 90000) {
+        LAST_API_TS = now;
+        tasks.push((async () => {
+          const r = await fetch("https://api.github.com/gists/" + GIST_ID + "?_t=" + now, { cache: "no-store" });
+          if (!r.ok) return;
+          const g = await r.json();
+          const raw = g.files && g.files["beacon.json"] && g.files["beacon.json"].content;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.slot_key && parsed.slot_pin) candidates.push(parsed);
+          }
+        })().catch(() => {}));
+      }
+
+      // Tier 2: Unlimited Same-Origin GitHub Pages CDN (CGNAT-proof & firewall-proof)
+      tasks.push((async () => {
+        const r = await fetch("./beacon.json?_t=" + now, { cache: "no-store" });
+        if (!r.ok) return;
+        const parsed = await r.json();
+        if (parsed && parsed.slot_key && parsed.slot_pin) candidates.push(parsed);
+      })().catch(() => {}));
+
+      // Tier 3: Unlimited Fastly Raw Gist CDN
+      if (GH_USER && GIST_ID) {
+        tasks.push((async () => {
+          const r = await fetch("https://gist.githubusercontent.com/" + GH_USER + "/" + GIST_ID + "/raw/beacon.json?_t=" + now, { cache: "no-store" });
+          if (!r.ok) return;
+          const parsed = await r.json();
+          if (parsed && parsed.slot_key && parsed.slot_pin) candidates.push(parsed);
+        })().catch(() => {}));
+      }
+
+      await Promise.all(tasks);
+      if (!candidates.length) {
+        if (LAST_BEACON) return LAST_BEACON;
+        throw new Error("Không đọc được trạm tín hiệu (kiểm tra kết nối mạng).");
+      }
+      candidates.sort((a, b) => (Number(b.updated_at) || 0) - (Number(a.updated_at) || 0));
+      return candidates[0];
     }
 
     async function decryptSlotKey(beacon, portalKey) {
@@ -197,7 +237,7 @@
     async function bootConnect(silent = false) {
       if (!silent) showErr("");
       try {
-        LAST_BEACON = await fetchBeaconDoc();
+        LAST_BEACON = await fetchBeaconDoc(silent);
         let savedKey = "";
         try { savedKey = localStorage.getItem("tnt_portal_key") || ""; } catch (_) {}
         if (savedKey) {
