@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0c0604" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Antigravity Control — TNT Permanent Cloud Portal</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 18px;
+      background: radial-gradient(circle at 50% 0%, #2c150a 0%, #0d0705 64%, #060302 100%);
+      color: #fdebd2; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .card {
+      width: min(430px, 100%); padding: 26px 22px; border-radius: 18px;
+      background: linear-gradient(180deg, rgba(30, 15, 10, 0.97), rgba(14, 7, 5, 0.99));
+      border: 1.5px solid rgba(255, 156, 65, 0.55);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88), 0 0 30px rgba(255, 120, 28, 0.14);
+      display: flex; flex-direction: column; gap: 14px; text-align: center;
+    }
+    .pill {
+      align-self: center; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.7px; background: rgba(255, 138, 36, 0.16); border: 1px solid rgba(255, 162, 72, 0.45); color: #ffb35c;
+    }
+    .pill.ok { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.5); color: #86efac; }
+    .pill.off { background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+    h1 { font-size: 19px; font-weight: 800; color: #fff3e0; }
+    p { font-size: 12.8px; color: #c9ab8d; line-height: 1.5; }
+    input {
+      width: 100%; height: 50px; border-radius: 12px; border: 1.5px solid rgba(204, 122, 62, 0.52);
+      background: rgba(8, 4, 3, 0.92); color: #fff; font-size: 20px; font-weight: 800;
+      text-align: center; letter-spacing: 4px; outline: none; font-family: Consolas, monospace;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+      width: 100%; height: 46px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #ff8a1f 0%, #e04f00 100%);
+      color: #fff; font-size: 13.8px; font-weight: 800; box-shadow: 0 8px 22px rgba(234, 88, 12, 0.42);
+    }
+    .btn-sec {
+      background: rgba(255, 145, 42, 0.12); border: 1px solid rgba(255, 162, 72, 0.4); box-shadow: none; color: #ffd9b0;
+    }
+    .err { padding: 9px 12px; border-radius: 9px; background: rgba(225, 29, 72, 0.18); border: 1px solid #fb7185; color: #fecdd3; font-size: 12px; display: none; }
+    .radar { padding: 12px; border-radius: 12px; background: rgba(255, 148, 42, 0.08); border: 1px dashed rgba(255, 162, 72, 0.38); font-size: 12px; color: #ffe4c4; line-height: 1.55; }
+    .spin { display: inline-block; width: 18px; height: 18px; border: 2.5px solid rgba(255,180,90,0.28); border-top-color: #ff9838; border-radius: 50%; animation: sp 0.8s linear infinite; margin: 0 auto; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="pill" id="top-pill">♾️ TNT · PERMANENT CLOUD PORTAL</span>
+    <h1 id="hdr-title">Đang kết nối Trạm PC...</h1>
+    <div id="loading-view">
+      <div class="spin"></div>
+      <p style="margin-top:10px" id="loading-sub">Đang giải mã tín hiệu Zero-Knowledge thời gian thực...</p>
+    </div>
+
+    <form id="pin-view" style="display:none; flex-direction:column; gap:12px" onsubmit="unlockWithPin(event)">
+      <p>Nhập <b>Mã PIN 6 số</b> của Trạm Điều Hành PC (chỉ cần nhập 1 lần trên thiết bị này):</p>
+      <input id="pin-inp" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••" />
+      <button class="btn" type="submit" id="pin-btn">⚡ Giải Mã &amp; Vào Trạm Ngay</button>
+    </form>
+
+    <div id="offline-view" style="display:none; flex-direction:column; gap:10px">
+      <div class="radar" id="offline-info"></div>
+      <button class="btn" type="button" onclick="bootConnect()">🔄 Quét Tín Hiệu Ngay</button>
+      <a class="btn btn-sec" id="tg-bot-link" href="https://t.me/" target="_blank" style="display:none">📱 Mở Bot Telegram</a>
+      <button class="btn btn-sec" type="button" style="height:36px; font-size:11.5px" onclick="resetSavedKey()">🔑 Đổi Mã PIN / Khóa Khác</button>
+    </div>
+
+    <div id="err-box" class="err"></div>
+  </div>
+
+  <script>
+    const GIST_ID = "085ae4f87a2501810f62c66439730927";
+    let LAST_BEACON = null;
+    let POLL_TIMER = null;
+
+    try { if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } } catch (_) {}
+
+    (function captureHashKey() {
+      const h = window.location.hash || "";
+      const m = h.match(/[#&]k=([^&]+)/);
+      if (m && m[1]) {
+        const k = decodeURIComponent(m[1]).trim();
+        if (k) {
+          try { localStorage.setItem("tnt_portal_key", k); } catch (_) {}
+          window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+        }
+      }
+    })();
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    function showErr(msg) {
+      const b = document.getElementById("err-box");
+      b.textContent = msg || "";
+      b.style.display = msg ? "block" : "none";
+    }
+
+    function resetSavedKey() {
+      try { localStorage.removeItem("tnt_portal_key"); } catch (_) {}
+      if (POLL_TIMER) { clearInterval(POLL_TIMER); POLL_TIMER = null; }
+      document.getElementById("offline-view").style.display = "none";
+      document.getElementById("loading-view").style.display = "none";
+      document.getElementById("pin-view").style.display = "flex";
+      document.getElementById("hdr-title").textContent = "Mở Khóa Tên Miền Cố Định";
+    }
+
+    async function fetchBeaconDoc() {
+      const r = await fetch("https://api.github.com/gists/" + GIST_ID + "?_t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error("Không đọc được trạm tín hiệu (HTTP " + r.status + ")");
+      const g = await r.json();
+      const raw = g.files && g.files["beacon.json"] && g.files["beacon.json"].content;
+      if (!raw) throw new Error("Chưa có dữ liệu beacon.json");
+      return JSON.parse(raw);
+    }
+
+    async function decryptSlotKey(beacon, portalKey) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(portalKey));
+      const key = await crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["decrypt"]);
+      const dec = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(beacon.slot_key.iv) }, key, b64ToBytes(beacon.slot_key.ct));
+      return JSON.parse(new TextDecoder().decode(dec));
+    }
+
+    async function decryptSlotPin(beacon, pin) {
+      const sp = beacon.slot_pin;
+      const baseKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: b64ToBytes(sp.salt), iterations: sp.iter || 120000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      const dec = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(sp.iv) }, key, b64ToBytes(sp.ct));
+      return JSON.parse(new TextDecoder().decode(dec));
+    }
+
+    async function probeAndConnect(info) {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 4500);
+      try {
+        const r = await fetch(info.url.replace(/\/+$/, "") + "/api/ping?probe=1", { mode: "cors", cache: "no-store", signal: ctrl.signal });
+        clearTimeout(tid);
+        if (r.ok) {
+          const pill = document.getElementById("top-pill");
+          pill.className = "pill ok";
+          pill.textContent = "🟢 MÁY TRẠM PC ĐANG ONLINE";
+          document.getElementById("hdr-title").textContent = "Đang vào Trạm Điều Hành...";
+          document.getElementById("offline-view").style.display = "none";
+          document.getElementById("pin-view").style.display = "none";
+          document.getElementById("loading-view").style.display = "block";
+          document.getElementById("loading-sub").textContent = "Kết nối thông suốt — đang mở giao diện chính...";
+          window.location.replace(info.authed_url);
+          return true;
+        }
+      } catch (_) {
+        clearTimeout(tid);
+      }
+
+      // PC is currently powered off or switching Wi-Fi -> show smart auto-reconnect radar!
+      const pill = document.getElementById("top-pill");
+      pill.className = "pill off";
+      pill.textContent = "🟠 MÁY PC HIỆN ĐANG TẮT / ĐỔI MẠNG";
+      document.getElementById("hdr-title").textContent = "Đang Trực Chờ Máy PC Bật Lên";
+      document.getElementById("loading-view").style.display = "none";
+      document.getElementById("pin-view").style.display = "none";
+      document.getElementById("offline-view").style.display = "flex";
+      const lastDt = info.ts ? new Date(info.ts * 1000).toLocaleString("vi-VN") : "Chưa rõ";
+      document.getElementById("offline-info").innerHTML =
+        "<b>Tên miền cố định này vẫn hoạt động 100%!</b><br/>" +
+        "• Tín hiệu cuối từ PC nhà: <b>" + lastDt + "</b><br/>" +
+        "• Hệ thống đang tự động quét ngầm mỗi <b>6 giây</b> — ngay giây phút máy PC bật lên sẽ tự động vào thẳng App!";
+      if (info.bot) {
+        const bl = document.getElementById("tg-bot-link");
+        bl.href = "https://t.me/" + info.bot;
+        bl.textContent = "📱 Mở Bot @" + info.bot;
+        bl.style.display = "inline-flex";
+      }
+      if (!POLL_TIMER) {
+        POLL_TIMER = setInterval(() => bootConnect(true), 6000);
+      }
+      return false;
+    }
+
+    async function bootConnect(silent = false) {
+      if (!silent) showErr("");
+      try {
+        LAST_BEACON = await fetchBeaconDoc();
+        let savedKey = "";
+        try { savedKey = localStorage.getItem("tnt_portal_key") || ""; } catch (_) {}
+        if (savedKey) {
+          try {
+            const info = await decryptSlotKey(LAST_BEACON, savedKey);
+            await probeAndConnect(info);
+            return;
+          } catch (_) {
+            try { localStorage.removeItem("tnt_portal_key"); } catch (_e) {}
+          }
+        }
+        document.getElementById("loading-view").style.display = "none";
+        document.getElementById("offline-view").style.display = "none";
+        document.getElementById("pin-view").style.display = "flex";
+        document.getElementById("hdr-title").textContent = "Nhập Mã PIN Mở Khóa";
+        document.getElementById("pin-inp").focus();
+      } catch (e) {
+        if (!silent) {
+          document.getElementById("loading-view").style.display = "none";
+          showErr(e.message);
+        }
+      }
+    }
+
+    async function unlockWithPin(ev) {
+      ev.preventDefault();
+      const pin = document.getElementById("pin-inp").value.trim();
+      if (!pin) return;
+      showErr("");
+      const btn = document.getElementById("pin-btn");
+      btn.disabled = true;
+      try {
+        if (!LAST_BEACON) LAST_BEACON = await fetchBeaconDoc();
+        const info = await decryptSlotPin(LAST_BEACON, pin);
+        if (info.portal_key) {
+          try { localStorage.setItem("tnt_portal_key", info.portal_key); } catch (_) {}
+        }
+        await probeAndConnect(info);
+      } catch (_) {
+        showErr("Mã PIN không đúng (hoặc khóa vừa được đổi mới trên PC/Telegram).");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    bootConnect();
+  </script>
+</body>
+</html>
