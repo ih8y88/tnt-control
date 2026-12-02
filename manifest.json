@@ -1,0 +1,8 @@
+{
+  "name": "Antigravity Control \u2014 TNT Cloud",
+  "short_name": "TNT Control",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0c0604",
+  "theme_color": "#0c0604"
+}
