@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "updated_at": 1796233608,
+  "slot_key": {
+    "iv": "S0gW8ysR3/nsfZtf",
+    "ct": "17cBp4LhB1/ezWujnLYzc+Lnt8YuQix6pt1YKX93c2btxqNhr94OC2UhfrDUVHsbx8TJUo2QC4ATVXrsuus9BuGSmbI6loRmk40IKMbgCEqYvpD16Cc0rU5diPyj2tk1tun6GpCpIe65Vy8q1dHBZJTti2x3WLH33Y8tOhlt42TNYp5wT4yQZ3MZGL1epNqa/tOOnYB969zQrTbYKBuQgIj5uVYkIjTfkSm3vNmJ7o0+F3pD0oQvhBwy7c+szPanL/ES8BXMs6YVmV5HhGc7OnlazE+L8sqKXuVl15pmHmXtU8G8M1AZyZDB0cnIAkyWuOB94Akw5NyOhh3yP9Z/t3jXnIYxrtn7BSxnmwubhCfErm+iQSF201EErNDt6pfz39gSEIt+6ZZ/gesnTc8s8Wa9co4l5w=="
+  },
+  "slot_pin": {
+    "salt": "jP1Xhfs0nckTxaMZ5dErfg==",
+    "iter": 120000,
+    "iv": "N7+pI8b1Wz3QzEqj",
+    "ct": "Nq+h8DhYuhZddLvhRi73hNtPvnIM8plyRtJJP+8yqaVr6DK7hdkQjiJx2JZrHS0pFV/hmnvJBsyKRh7QRRMFVWIoXCcXOzilNihUCxpD03BMMi+WPg8fz939Ge4qmmFmoP2fFOVUdEFS3RP9W2ToN4Q5LHU5POPA54R/+O9mDGt1Eo0v7AaVsU1/2rnrmcCuUQLyfZIG9wO8wWA94ZFppFGshigKyfnmO4w863h7tBpiZM1WAW1AochJHEIVdGuM+hA7kx1MGbdaI8ZFdnKt57HikMntl/Ovw+AKNkOVUIqYs7jqMwhwoj7FblNA9anUClO+JIy9X7Lt3l2ZzAHMqkpNirlcQ97ODghrvC3MwE6q6ymlcjcqR4Mtqyz08N+ZsnQ5eLKkR4hxWLWLMVQ5Hvevns+DAg=="
+  }
+}
